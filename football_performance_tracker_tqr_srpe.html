@@ -1,0 +1,1638 @@
+<!DOCTYPE html>
+<html lang="it" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PitchTrack • TQR & sRPE Calcio</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            pitch: {
+              400: '#34d399',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #090d0b;
+      color: #f1f5f9;
+    }
+    /* Custom Range Slider Styling */
+    input[type='range'] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 10px;
+      border-radius: 9999px;
+      background: #1e2924;
+      outline: none;
+    }
+    input[type='range']::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 9999px;
+      background: #10b981;
+      border: 3px solid #ecfdf5;
+      cursor: pointer;
+      box-shadow: 0 2px 10px rgba(16, 185, 129, 0.45);
+      transition: transform 0.12s ease;
+    }
+    input[type='range']::-webkit-slider-thumb:active {
+      transform: scale(1.12);
+    }
+    input[type='range']::-moz-range-thumb {
+      width: 28px;
+      height: 28px;
+      border-radius: 9999px;
+      background: #10b981;
+      border: 3px solid #ecfdf5;
+      cursor: pointer;
+      box-shadow: 0 2px 10px rgba(16, 185, 129, 0.45);
+    }
+    /* Safe bottom padding for fixed bottom nav */
+    .pb-safe-nav {
+      padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+    }
+    .bottom-nav-safe {
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #090d0b;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e2924;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#090d0b] text-slate-100 antialiased selection:bg-emerald-500/30">
+
+  <!-- Toast Notification Container (no alert/confirm) -->
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Custom Confirm Modal (no window.confirm) -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="w-full max-w-sm rounded-2xl bg-[#121916] border border-emerald-900/50 p-5 shadow-2xl">
+      <h3 id="confirm-title" class="text-lg font-bold text-white">Conferma</h3>
+      <p id="confirm-message" class="mt-2 text-sm text-slate-300"></p>
+      <div class="mt-5 flex gap-3 justify-end">
+        <button id="confirm-cancel" type="button" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-medium text-slate-200 transition">
+          Annulla
+        </button>
+        <button id="confirm-ok" type="button" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-sm font-semibold text-white transition">
+          Conferma
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-[#090d0b]/85 backdrop-blur-md border-b border-emerald-950/80">
+    <div class="max-w-lg mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+          <!-- Minimal pitch/soccer SVG icon -->
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="4" width="20" height="16" rx="2" />
+            <line x1="12" y1="4" x2="12" y2="20" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base font-extrabold tracking-tight text-white leading-none">PitchTrack</h1>
+          <p class="text-[11px] text-emerald-400/90 font-medium mt-0.5">TQR &amp; sRPE Monitor</p>
+        </div>
+      </div>
+      <div id="header-date-badge" class="text-xs font-medium px-2.5 py-1 rounded-full bg-[#121916] border border-emerald-900/50 text-slate-300">
+        Oggi
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="max-w-lg mx-auto px-4 pt-4 pb-safe-nav">
+
+    <!-- ==================== TAB 1: HOME (OGGI) ==================== -->
+    <section id="tab-home" class="space-y-4">
+      <!-- Greeting Card -->
+      <div class="rounded-2xl bg-gradient-to-br from-[#13221c] to-[#0f1613] border border-emerald-800/40 p-4">
+        <p id="home-date-full" class="text-xs font-semibold uppercase tracking-wider text-emerald-400">Mercoledì</p>
+        <h2 class="text-2xl font-extrabold text-white mt-1">Ciao, pronto al campo?</h2>
+        <p class="text-sm text-slate-400 mt-1">Registra recupero e carico per tenere sotto controllo la forma e prevenire sovraccarichi.</p>
+      </div>
+
+      <!-- Reminder Banner (shown when late) -->
+      <div id="home-reminder-banner" class="hidden rounded-2xl bg-amber-500/10 border border-amber-500/35 p-3.5 flex items-start gap-3">
+        <div class="mt-0.5 text-amber-400 shrink-0">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m0 3.75h.008v.008H12v-.008zM10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+          </svg>
+        </div>
+        <div class="flex-1 min-w-0">
+          <p id="home-reminder-text" class="text-sm font-medium text-amber-200"></p>
+          <button id="home-reminder-cta" type="button" class="mt-1.5 text-xs font-semibold text-amber-400 hover:text-amber-300 underline underline-offset-2">
+            Compila ora
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Status Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <!-- TQR Card -->
+        <button id="card-goto-tqr" type="button" class="text-left rounded-2xl bg-[#121916] hover:bg-[#17211d] border border-emerald-900/50 p-4 transition active:scale-[0.99] flex flex-col justify-between gap-3">
+          <div class="flex items-start justify-between gap-2 w-full">
+            <div class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
+              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2m0 14v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M3 12h2m14 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41M12 7a5 5 0 100 10 5 5 0 000-10z" />
+              </svg>
+            </div>
+            <span id="home-tqr-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+              Da fare
+            </span>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-white">TQR Mattutino</h3>
+            <p id="home-tqr-sub" class="text-xs text-slate-400 mt-0.5">Tocca per inserire recupero e sonno</p>
+          </div>
+        </button>
+
+        <!-- sRPE Card -->
+        <button id="card-goto-rpe" type="button" class="text-left rounded-2xl bg-[#121916] hover:bg-[#17211d] border border-emerald-900/50 p-4 transition active:scale-[0.99] flex flex-col justify-between gap-3">
+          <div class="flex items-start justify-between gap-2 w-full">
+            <div class="w-10 h-10 rounded-xl bg-sky-500/15 text-sky-400 flex items-center justify-center">
+              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+              </svg>
+            </div>
+            <span id="home-rpe-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+              Nessuna seduta
+            </span>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-white">sRPE Post-Seduta</h3>
+            <p id="home-rpe-sub" class="text-xs text-slate-400 mt-0.5">Tocca per registrare allenamento o partita</p>
+          </div>
+        </button>
+      </div>
+
+      <!-- Weekly Quick Summary -->
+      <div class="rounded-2xl bg-[#121916] border border-emerald-900/50 p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-bold text-white">Riepilogo ultimi 7 giorni</h3>
+          <button id="home-goto-stats" type="button" class="text-xs font-semibold text-emerald-400 hover:text-emerald-300">
+            Vedi grafici →
+          </button>
+        </div>
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="rounded-xl bg-[#0d1310] border border-emerald-950 p-3 text-center">
+            <p class="text-[11px] text-slate-400 font-medium">Carico (AU)</p>
+            <p id="home-stat-load" class="text-xl font-extrabold text-emerald-400 mt-1">0</p>
+          </div>
+          <div class="rounded-xl bg-[#0d1310] border border-emerald-950 p-3 text-center">
+            <p class="text-[11px] text-slate-400 font-medium">Media TQR</p>
+            <p id="home-stat-tqr" class="text-xl font-extrabold text-white mt-1">—</p>
+          </div>
+          <div class="rounded-xl bg-[#0d1310] border border-emerald-950 p-3 text-center">
+            <p class="text-[11px] text-slate-400 font-medium">Sedute</p>
+            <p id="home-stat-sessions" class="text-xl font-extrabold text-sky-400 mt-1">0</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Last Entry Hint -->
+      <div class="rounded-2xl bg-[#121916] border border-emerald-900/40 p-4">
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Ultime registrazioni</h3>
+        <div id="home-recent-list" class="space-y-2 text-sm text-slate-400">
+          Nessun dato ancora registrato. Usa il tab Check-in per iniziare!
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: CHECK-IN (TQR & sRPE) ==================== -->
+    <section id="tab-checkin" class="hidden space-y-4">
+      <!-- Segmented Switcher -->
+      <div class="grid grid-cols-2 gap-1.5 p-1.5 rounded-2xl bg-[#121916] border border-emerald-900/50">
+        <button id="switch-tqr" type="button" class="py-2.5 px-3 rounded-xl text-sm font-bold transition bg-emerald-500 text-slate-950 shadow">
+          TQR Mattutino
+        </button>
+        <button id="switch-rpe" type="button" class="py-2.5 px-3 rounded-xl text-sm font-bold transition text-slate-300 hover:text-white">
+          sRPE Seduta
+        </button>
+      </div>
+
+      <!-- FORM TQR -->
+      <form id="form-tqr" class="space-y-4 rounded-2xl bg-[#121916] border border-emerald-900/50 p-4">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-extrabold text-white">TQR Mattutino</h2>
+            <p class="text-xs text-slate-400">Valuta come hai recuperato appena sveglio</p>
+          </div>
+          <input id="tqr-date" type="date" required class="rounded-xl bg-[#0d1310] border border-emerald-900/60 px-3 py-2 text-xs font-medium text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+
+        <!-- TQR Slider 1-10 -->
+        <div class="rounded-xl bg-[#0d1310] border border-emerald-950 p-4">
+          <div class="flex items-center justify-between mb-2">
+            <label for="tqr-score" class="text-sm font-semibold text-slate-200">TQR Generale</label>
+            <div class="flex items-baseline gap-1.5">
+              <span id="tqr-score-val" class="text-2xl font-extrabold text-emerald-400">7</span>
+              <span class="text-xs text-slate-400">/ 10</span>
+            </div>
+          </div>
+          <input id="tqr-score" type="range" min="1" max="10" step="1" value="7" />
+          <p id="tqr-score-label" class="text-xs font-semibold text-emerald-400 mt-2 text-center">Buon recupero</p>
+        </div>
+
+        <!-- Sonno -->
+        <div class="rounded-xl bg-[#0d1310] border border-emerald-950 p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-semibold text-slate-200">Qualità del sonno</span>
+            <span class="text-xs text-slate-400">1 pessimo • 5 ottimo</span>
+          </div>
+          <div id="tqr-sleep-quality-group" class="grid grid-cols-5 gap-2"></div>
+          <div class="pt-1 flex items-center justify-between gap-3">
+            <label for="tqr-sleep-hours" class="text-sm font-medium text-slate-300">Ore dormite</label>
+            <input id="tqr-sleep-hours" type="number" min="0" max="16" step="0.5" value="7.5" class="w-24 text-center rounded-xl bg-[#121916] border border-emerald-900/60 px-3 py-2 text-sm font-bold text-white focus:outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+
+        <!-- Wellness (1-5) -->
+        <div class="rounded-xl bg-[#0d1310] border border-emerald-950 p-4 space-y-3.5">
+          <p class="text-sm font-semibold text-slate-200">Stato fisico e mentale <span class="text-xs font-normal text-slate-400">(1 ottimo • 5 molto alto)</span></p>
+          <div>
+            <div class="flex justify-between text-xs text-slate-400 mb-1.5"><span>Fatica muscolare</span><span id="lbl-fatigue" class="font-semibold text-slate-200">2/5</span></div>
+            <div id="tqr-fatigue-group" class="grid grid-cols-5 gap-2"></div>
+          </div>
+          <div>
+            <div class="flex justify-between text-xs text-slate-400 mb-1.5"><span>Indolenzimento / DOMS</span><span id="lbl-doms" class="font-semibold text-slate-200">2/5</span></div>
+            <div id="tqr-doms-group" class="grid grid-cols-5 gap-2"></div>
+          </div>
+          <div>
+            <div class="flex justify-between text-xs text-slate-400 mb-1.5"><span>Stress mentale</span><span id="lbl-stress" class="font-semibold text-slate-200">2/5</span></div>
+            <div id="tqr-stress-group" class="grid grid-cols-5 gap-2"></div>
+          </div>
+        </div>
+
+        <!-- Fastidi / Dolori -->
+        <div class="rounded-xl bg-[#0d1310] border border-emerald-950 p-4 space-y-3">
+          <span class="text-sm font-semibold text-slate-200 block">Fastidi / Dolori</span>
+          <div id="tqr-pain-tags" class="flex flex-wrap gap-2"></div>
+          <div id="tqr-pain-intensity-wrap" class="hidden pt-2 border-t border-emerald-950">
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="tqr-pain-intensity" class="text-xs font-semibold text-amber-300">Intensità fastidio</label>
+              <span id="tqr-pain-intensity-val" class="text-sm font-bold text-amber-300">2/5</span>
+            </div>
+            <input id="tqr-pain-intensity" type="range" min="1" max="5" step="1" value="2" />
+          </div>
+        </div>
+
+        <!-- Note -->
+        <div>
+          <label for="tqr-notes" class="text-xs font-semibold text-slate-400 block mb-1.5">Note rapide (opzionale)</label>
+          <textarea id="tqr-notes" rows="2" placeholder="Es. Gambe leggere, dormito bene..." class="w-full rounded-xl bg-[#0d1310] border border-emerald-900/60 px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"></textarea>
+        </div>
+
+        <button type="submit" class="w-full py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.99] text-slate-950 font-extrabold text-sm shadow-lg shadow-emerald-900/40 transition">
+          Salva TQR
+        </button>
+      </form>
+
+      <!-- FORM sRPE -->
+      <form id="form-rpe" class="hidden space-y-4 rounded-2xl bg-[#121916] border border-emerald-900/50 p-4">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-extrabold text-white">sRPE Post-Seduta</h2>
+            <p class="text-xs text-slate-400">Calcola il carico (AU = RPE × minuti)</p>
+          </div>
+          <input id="rpe-date" type="date" required class="rounded-xl bg-[#0d1310] border border-emerald-900/60 px-3 py-2 text-xs font-medium text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+
+        <!-- Tipo seduta -->
+        <div>
+          <span class="text-sm font-semibold text-slate-200 block mb-2">Tipo di seduta</span>
+          <div id="rpe-type-group" class="grid grid-cols-2 gap-2"></div>
+        </div>
+
+        <!-- Durata -->
+        <div class="rounded-xl bg-[#0d1310] border border-emerald-950 p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <label for="rpe-duration" class="text-sm font-semibold text-slate-200">Durata (minuti)</label>
+            <div class="flex items-center gap-2">
+              <button type="button" id="dur-minus" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 font-bold text-white transition">−15</button>
+              <input id="rpe-duration" type="number" min="5" max="240" step="1" value="90" required class="w-20 text-center rounded-xl bg-[#121916] border border-emerald-900/60 px-2 py-2 text-base font-extrabold text-white focus:outline-none focus:border-emerald-500" />
+              <button type="button" id="dur-plus" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 font-bold text-white transition">+15</button>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-dur="45" class="dur-preset flex-1 py-1.5 rounded-lg bg-[#121916] border border-emerald-900/50 text-xs font-semibold text-slate-300 hover:border-emerald-500 hover:text-white transition">45'</button>
+            <button type="button" data-dur="60" class="dur-preset flex-1 py-1.5 rounded-lg bg-[#121916] border border-emerald-900/50 text-xs font-semibold text-slate-300 hover:border-emerald-500 hover:text-white transition">60'</button>
+            <button type="button" data-dur="75" class="dur-preset flex-1 py-1.5 rounded-lg bg-[#121916] border border-emerald-900/50 text-xs font-semibold text-slate-300 hover:border-emerald-500 hover:text-white transition">75'</button>
+            <button type="button" data-dur="90" class="dur-preset flex-1 py-1.5 rounded-lg bg-[#121916] border border-emerald-500 text-xs font-semibold text-emerald-400 transition">90'</button>
+            <button type="button" data-dur="105" class="dur-preset flex-1 py-1.5 rounded-lg bg-[#121916] border border-emerald-900/50 text-xs font-semibold text-slate-300 hover:border-emerald-500 hover:text-white transition">105'</button>
+          </div>
+        </div>
+
+        <!-- RPE Borg CR10 Slider -->
+        <div class="rounded-xl bg-[#0d1310] border border-emerald-950 p-4">
+          <div class="flex items-center justify-between mb-2">
+            <label for="rpe-score" class="text-sm font-semibold text-slate-200">RPE (Borg CR10)</label>
+            <div class="flex items-baseline gap-1.5">
+              <span id="rpe-score-val" class="text-2xl font-extrabold text-emerald-400">6</span>
+              <span class="text-xs text-slate-400">/ 10</span>
+            </div>
+          </div>
+          <input id="rpe-score" type="range" min="0" max="10" step="1" value="6" />
+          <p id="rpe-score-label" class="text-xs font-semibold text-emerald-400 mt-2 text-center">Impegnativo</p>
+        </div>
+
+        <!-- Live Load Box -->
+        <div class="rounded-xl bg-gradient-to-r from-emerald-600/20 to-emerald-900/15 border border-emerald-500/40 p-4 flex items-center justify-between">
+          <div>
+            <p class="text-[11px] uppercase tracking-wider font-bold text-emerald-300">Carico seduta</p>
+            <p id="rpe-load-formula" class="text-xs text-slate-300 mt-0.5">6 × 90 min</p>
+          </div>
+          <div class="text-right">
+            <span id="rpe-load-total" class="text-3xl font-extrabold text-white">540</span>
+            <span class="text-xs font-bold text-emerald-400 ml-1">AU</span>
+          </div>
+        </div>
+
+        <!-- Note -->
+        <div>
+          <label for="rpe-notes" class="text-xs font-semibold text-slate-400 block mb-1.5">Note lampo (opzionale)</label>
+          <textarea id="rpe-notes" rows="2" placeholder="Es. Partita intensa, crampi negli ultimi 10 minuti..." class="w-full rounded-xl bg-[#0d1310] border border-emerald-900/60 px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"></textarea>
+        </div>
+
+        <button type="submit" class="w-full py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.99] text-slate-950 font-extrabold text-sm shadow-lg shadow-emerald-900/40 transition">
+          Salva sRPE
+        </button>
+      </form>
+    </section>
+
+    <!-- ==================== TAB 3: STATISTICHE & STORICO ==================== -->
+    <section id="tab-stats" class="hidden space-y-4">
+      <!-- ACWR Metrics -->
+      <div class="grid grid-cols-3 gap-2.5">
+        <div class="rounded-2xl bg-[#121916] border border-emerald-900/50 p-3 text-center">
+          <p class="text-[11px] text-slate-400 font-medium">Acuto (7g)</p>
+          <p id="stat-acute" class="text-lg font-extrabold text-white mt-1">0</p>
+          <p class="text-[10px] text-slate-500">AU totali</p>
+        </div>
+        <div class="rounded-2xl bg-[#121916] border border-emerald-900/50 p-3 text-center">
+          <p class="text-[11px] text-slate-400 font-medium">Media 28g</p>
+          <p id="stat-chronic" class="text-lg font-extrabold text-white mt-1">0</p>
+          <p class="text-[10px] text-slate-500">AU / sett.</p>
+        </div>
+        <div class="rounded-2xl bg-[#121916] border border-emerald-900/50 p-3 text-center">
+          <p class="text-[11px] text-slate-400 font-medium">ACWR</p>
+          <p id="stat-acwr" class="text-lg font-extrabold text-emerald-400 mt-1">—</p>
+          <p id="stat-acwr-zone" class="text-[10px] text-slate-400">Dati insuff.</p>
+        </div>
+      </div>
+
+      <!-- Bar Chart: Daily Load last 14 days -->
+      <div class="rounded-2xl bg-[#121916] border border-emerald-900/50 p-4">
+        <h3 class="text-sm font-bold text-white mb-1">Carico giornaliero (ultimi 14 giorni)</h3>
+        <p class="text-[11px] text-slate-400 mb-3">Unità arbitrarie (AU = RPE × minuti)</p>
+        <div class="relative h-52 w-full">
+          <canvas id="chart-load"></canvas>
+        </div>
+      </div>
+
+      <!-- Line Chart: TQR last 14 days -->
+      <div class="rounded-2xl bg-[#121916] border border-emerald-900/50 p-4">
+        <h3 class="text-sm font-bold text-white mb-1">Trend TQR Mattutino (ultimi 14 giorni)</h3>
+        <p class="text-[11px] text-slate-400 mb-3">Scala recupero 1 – 10</p>
+        <div class="relative h-52 w-full">
+          <canvas id="chart-tqr"></canvas>
+        </div>
+      </div>
+
+      <!-- History List -->
+      <div class="rounded-2xl bg-[#121916] border border-emerald-900/50 p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-sm font-bold text-white">Storico</h3>
+          <div class="flex gap-1.5">
+            <button type="button" data-filter="all" class="hist-filter px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-500 text-slate-950">Tutti</button>
+            <button type="button" data-filter="tqr" class="hist-filter px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300">TQR</button>
+            <button type="button" data-filter="rpe" class="hist-filter px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300">sRPE</button>
+          </div>
+        </div>
+        <div id="history-list" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: PROMEMORIA & DATI ==================== -->
+    <section id="tab-settings" class="hidden space-y-4">
+      <!-- TQR Reminder -->
+      <div class="rounded-2xl bg-[#121916] border border-emerald-900/50 p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-sm font-bold text-white">Promemoria TQR</h3>
+            <p class="text-xs text-slate-400">Ogni mattina appena sveglio</p>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input id="rem-tqr-enabled" type="checkbox" class="sr-only peer" />
+            <div class="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:bg-emerald-500 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5"></div>
+          </label>
+        </div>
+        <div class="flex items-center justify-between pt-2 border-t border-emerald-950">
+          <label for="rem-tqr-time" class="text-sm text-slate-300 font-medium">Orario giornaliero</label>
+          <input id="rem-tqr-time" type="time" value="08:30" class="rounded-xl bg-[#0d1310] border border-emerald-900/60 px-3 py-1.5 text-sm font-bold text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+      </div>
+
+      <!-- RPE Reminder -->
+      <div class="rounded-2xl bg-[#121916] border border-emerald-900/50 p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-sm font-bold text-white">Promemoria sRPE</h3>
+            <p class="text-xs text-slate-400">Nei giorni di allenamento o partita</p>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input id="rem-rpe-enabled" type="checkbox" class="sr-only peer" />
+            <div class="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:bg-emerald-500 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5"></div>
+          </label>
+        </div>
+        <div class="pt-2 border-t border-emerald-950 space-y-3">
+          <div>
+            <span class="text-xs text-slate-400 block mb-2">Giorni attivi</span>
+            <div id="rem-rpe-days" class="grid grid-cols-7 gap-1.5"></div>
+          </div>
+          <div class="flex items-center justify-between">
+            <label for="rem-rpe-time" class="text-sm text-slate-300 font-medium">Orario</label>
+            <input id="rem-rpe-time" type="time" value="20:00" class="rounded-xl bg-[#0d1310] border border-emerald-900/60 px-3 py-1.5 text-sm font-bold text-white focus:outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Silent Notification & ntfy.sh -->
+      <div class="rounded-2xl bg-[#121916] border border-emerald-900/50 p-4 space-y-3">
+        <h3 class="text-sm font-bold text-white">Notifica Silenziosa &amp; Push</h3>
+        <button id="btn-test-notif" type="button" class="w-full py-2.5 px-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-semibold text-sm transition">
+          Attiva / Testa notifica silenziosa
+        </button>
+        <div class="pt-2 border-t border-emerald-950">
+          <label for="ntfy-topic" class="text-xs font-semibold text-slate-300 block mb-1">Topic ntfy.sh (opzionale)</label>
+          <input id="ntfy-topic" type="text" placeholder="es. pitchtrack-marco-123" class="w-full rounded-xl bg-[#0d1310] border border-emerald-900/60 px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500" />
+          <p class="text-[11px] text-slate-400 mt-1.5">Salva qui il nome del tuo canale privato: lo useremo nel passo successivo per ricevere le notifiche testuali silenziose a browser chiuso.</p>
+        </div>
+        <button id="btn-export-ics" type="button" class="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 font-semibold text-sm transition">
+          Scarica promemoria calendario (.ics)
+        </button>
+      </div>
+
+      <!-- Data & Backup -->
+      <div class="rounded-2xl bg-[#121916] border border-emerald-900/50 p-4 space-y-3">
+        <h3 class="text-sm font-bold text-white">Backup dati (localStorage)</h3>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-export-json" type="button" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white transition">
+            Esporta JSON
+          </button>
+          <label class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white text-center cursor-pointer transition">
+            Importa JSON
+            <input id="input-import-json" type="file" accept="application/json" class="hidden" />
+          </label>
+          <button id="btn-export-csv" type="button" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white transition">
+            Esporta CSV
+          </button>
+          <button id="btn-load-demo" type="button" class="py-2.5 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-xs font-semibold text-emerald-300 transition">
+            Carica dati demo
+          </button>
+        </div>
+        <button id="btn-reset-data" type="button" class="w-full py-2.5 px-3 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-xs font-bold text-rose-300 transition">
+          Reset di tutti i dati
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Fixed Bottom Navigation Bar -->
+  <nav class="fixed bottom-0 left-0 right-0 z-40 bg-[#0b100e]/95 backdrop-blur-lg border-t border-emerald-950/90 bottom-nav-safe">
+    <div class="max-w-lg mx-auto grid grid-cols-4 px-2 py-1.5">
+      <button type="button" data-tab="home" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-emerald-400 transition">
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1v-9.5z" />
+        </svg>
+        <span class="text-[11px] font-semibold mt-0.5">Home</span>
+      </button>
+      <button type="button" data-tab="checkin" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-200 transition">
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+        </svg>
+        <span class="text-[11px] font-semibold mt-0.5">Check-in</span>
+      </button>
+      <button type="button" data-tab="stats" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-200 transition">
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 20h16M7 16v-5m5 5V6m5 10v-3" />
+        </svg>
+        <span class="text-[11px] font-semibold mt-0.5">Statistiche</span>
+      </button>
+      <button type="button" data-tab="settings" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-200 transition">
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 16v-2m8-6h-2M6 12H4m12.364-5.636l-1.414 1.414M7.05 16.95l-1.414 1.414m10.728 0l-1.414-1.414M7.05 7.05L5.636 5.636M12 9a3 3 0 100 6 3 3 0 000-6z" />
+        </svg>
+        <span class="text-[11px] font-semibold mt-0.5">Promemoria</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ==================== CONSTANTS & STATE ====================
+      const STORAGE_KEYS = {
+        TQR: 'pitchtrack_tqr_v1',
+        RPE: 'pitchtrack_rpe_v1',
+        SETTINGS: 'pitchtrack_settings_v1',
+      };
+
+      const PAIN_TAGS = [
+        'Nessuno',
+        'Polpaccio',
+        'Quadricipite',
+        'Femorali',
+        'Inguine/Adduttore',
+        'Ginocchio',
+        'Caviglia',
+        'Schiena',
+      ];
+
+      const SESSION_TYPES = [
+        { id: 'Allenamento', label: 'Allenamento', icon: '⚽' },
+        { id: 'Partita', label: 'Partita', icon: '🏟️' },
+        { id: 'Palestra', label: 'Palestra', icon: '🏋️' },
+        { id: 'Recupero/Corsa', label: 'Recupero/Corsa', icon: '🏃' },
+      ];
+
+      const DAYS_SHORT = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'];
+      const DAYS_ORDER = [1, 2, 3, 4, 5, 6, 0]; // Lun -> Dom
+
+      const DEFAULT_SETTINGS = {
+        tqrEnabled: true,
+        tqrTime: '08:30',
+        rpeEnabled: true,
+        rpeTime: '20:00',
+        rpeDays: [2, 4, 6], // Mar, Gio, Sab
+        ntfyTopic: '',
+      };
+
+      let tqrEntries = [];
+      let rpeEntries = [];
+      let settings = { ...DEFAULT_SETTINGS };
+
+      // Form temporary state
+      let formTqrState = {
+        sleepQuality: 4,
+        fatigue: 2,
+        doms: 2,
+        stress: 2,
+        pains: ['Nessuno'],
+        editingId: null,
+      };
+      let formRpeState = {
+        type: 'Allenamento',
+        editingId: null,
+      };
+
+      let historyFilter = 'all';
+      let loadChartInstance = null;
+      let tqrChartInstance = null;
+
+      // ==================== HELPERS ====================
+      function getTodayISO() {
+        const d = new Date();
+        const tzOffset = d.getTimezoneOffset() * 60000;
+        return new Date(d - tzOffset).toISOString().slice(0, 10);
+      }
+
+      function addDaysISO(baseISO, delta) {
+        const d = new Date(baseISO + 'T12:00:00');
+        d.setDate(d.getDate() + delta);
+        const tzOffset = d.getTimezoneOffset() * 60000;
+        return new Date(d - tzOffset).toISOString().slice(0, 10);
+      }
+
+      function formatDateIT(iso) {
+        if (!iso) return '';
+        const [y, m, d] = iso.split('-');
+        return `${d}/${m}/${y}`;
+      }
+
+      function formatShortDateIT(iso) {
+        if (!iso) return '';
+        const [, m, d] = iso.split('-');
+        return `${d}/${m}`;
+      }
+
+      function uid() {
+        return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      }
+
+      function showToast(message, type = 'success') {
+        const container = document.getElementById('toast-container');
+        const el = document.createElement('div');
+        const colors = {
+          success: 'bg-emerald-950/95 border-emerald-500/60 text-emerald-100',
+          info: 'bg-slate-900/95 border-sky-500/60 text-sky-100',
+          warning: 'bg-amber-950/95 border-amber-500/60 text-amber-100',
+          error: 'bg-rose-950/95 border-rose-500/60 text-rose-100',
+        };
+        el.className = `pointer-events-auto rounded-xl border px-4 py-3 text-sm font-medium shadow-xl backdrop-blur-md transition-all duration-300 ${colors[type] || colors.info}`;
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transform = 'translateY(-8px)';
+          setTimeout(() => el.remove(), 300);
+        }, 3200);
+      }
+
+      function showConfirm(title, message) {
+        return new Promise((resolve) => {
+          const modal = document.getElementById('confirm-modal');
+          document.getElementById('confirm-title').textContent = title;
+          document.getElementById('confirm-message').textContent = message;
+          modal.classList.remove('hidden');
+          modal.classList.add('flex');
+
+          const cleanup = (result) => {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            okBtn.removeEventListener('click', onOk);
+            cancelBtn.removeEventListener('click', onCancel);
+            resolve(result);
+          };
+          const onOk = () => cleanup(true);
+          const onCancel = () => cleanup(false);
+
+          const okBtn = document.getElementById('confirm-ok');
+          const cancelBtn = document.getElementById('confirm-cancel');
+          okBtn.addEventListener('click', onOk);
+          cancelBtn.addEventListener('click', onCancel);
+        });
+      }
+
+      function loadStorage() {
+        try {
+          tqrEntries = JSON.parse(localStorage.getItem(STORAGE_KEYS.TQR) || '[]');
+          rpeEntries = JSON.parse(localStorage.getItem(STORAGE_KEYS.RPE) || '[]');
+          const savedSettings = JSON.parse(localStorage.getItem(STORAGE_KEYS.SETTINGS) || '{}');
+          settings = { ...DEFAULT_SETTINGS, ...savedSettings };
+          if (!Array.isArray(settings.rpeDays)) settings.rpeDays = [...DEFAULT_SETTINGS.rpeDays];
+        } catch (err) {
+          console.error('Errore lettura localStorage:', err);
+          tqrEntries = [];
+          rpeEntries = [];
+          settings = { ...DEFAULT_SETTINGS };
+        }
+      }
+
+      function saveStorage() {
+        try {
+          localStorage.setItem(STORAGE_KEYS.TQR, JSON.stringify(tqrEntries));
+          localStorage.setItem(STORAGE_KEYS.RPE, JSON.stringify(rpeEntries));
+          localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
+        } catch (err) {
+          console.error('Errore salvataggio localStorage:', err);
+          showToast('Impossibile salvare in localStorage.', 'error');
+        }
+      }
+
+      // ==================== SCALE LABELS ====================
+      function getTqrMeta(val) {
+        const v = Number(val);
+        if (v <= 2) return { label: 'Recupero molto scarso', color: 'text-rose-400' };
+        if (v <= 4) return { label: 'Recupero scarso', color: 'text-orange-400' };
+        if (v <= 6) return { label: 'Recupero discreto', color: 'text-amber-400' };
+        if (v <= 8) return { label: 'Buon recupero', color: 'text-emerald-400' };
+        return { label: 'Recupero ottimale', color: 'text-emerald-300' };
+      }
+
+      function getRpeMeta(val) {
+        const map = {
+          0: { label: 'Riposo', color: 'text-slate-300' },
+          1: { label: 'Molto facile', color: 'text-emerald-300' },
+          2: { label: 'Facile', color: 'text-emerald-400' },
+          3: { label: 'Moderato', color: 'text-emerald-400' },
+          4: { label: 'Abbastanza impegnativo', color: 'text-lime-400' },
+          5: { label: 'Duro', color: 'text-amber-400' },
+          6: { label: 'Impegnativo', color: 'text-amber-400' },
+          7: { label: 'Molto duro', color: 'text-orange-400' },
+          8: { label: 'Estremamente duro', color: 'text-orange-500' },
+          9: { label: 'Quasi massimale', color: 'text-rose-400' },
+          10: { label: 'Massimale', color: 'text-rose-500' },
+        };
+        return map[Number(val)] || { label: '', color: 'text-emerald-400' };
+      }
+
+      // ==================== NAVIGATION ====================
+      function switchTab(tabName) {
+        const tabs = ['home', 'checkin', 'stats', 'settings'];
+        tabs.forEach((t) => {
+          const sec = document.getElementById(`tab-${t}`);
+          if (sec) sec.classList.toggle('hidden', t !== tabName);
+        });
+        document.querySelectorAll('.nav-btn').forEach((btn) => {
+          const active = btn.dataset.tab === tabName;
+          btn.classList.toggle('text-emerald-400', active);
+          btn.classList.toggle('text-slate-400', !active);
+        });
+        if (tabName === 'home') renderHome();
+        if (tabName === 'stats') renderStats();
+        if (tabName === 'settings') renderSettings();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function switchCheckinMode(mode) {
+        const isTqr = mode === 'tqr';
+        document.getElementById('form-tqr').classList.toggle('hidden', !isTqr);
+        document.getElementById('form-rpe').classList.toggle('hidden', isTqr);
+
+        const btnTqr = document.getElementById('switch-tqr');
+        const btnRpe = document.getElementById('switch-rpe');
+        btnTqr.className = isTqr
+          ? 'py-2.5 px-3 rounded-xl text-sm font-bold transition bg-emerald-500 text-slate-950 shadow'
+          : 'py-2.5 px-3 rounded-xl text-sm font-bold transition text-slate-300 hover:text-white';
+        btnRpe.className = !isTqr
+          ? 'py-2.5 px-3 rounded-xl text-sm font-bold transition bg-emerald-500 text-slate-950 shadow'
+          : 'py-2.5 px-3 rounded-xl text-sm font-bold transition text-slate-300 hover:text-white';
+      }
+
+      // ==================== RENDER: CHECK-IN CONTROLS ====================
+      function buildRatingButtons(containerId, currentVal, onSelect, activeClass = 'bg-emerald-500 text-slate-950 border-emerald-400') {
+        const container = document.getElementById(containerId);
+        container.innerHTML = '';
+        for (let i = 1; i <= 5; i++) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const isActive = i === currentVal;
+          btn.className = `py-2 rounded-xl text-sm font-bold border transition ${
+            isActive
+              ? activeClass
+              : 'bg-[#121916] border-emerald-900/50 text-slate-300 hover:border-emerald-600'
+          }`;
+          btn.textContent = i;
+          btn.addEventListener('click', () => {
+            onSelect(i);
+            buildRatingButtons(containerId, i, onSelect, activeClass);
+          });
+          container.appendChild(btn);
+        }
+      }
+
+      function renderPainTags() {
+        const container = document.getElementById('tqr-pain-tags');
+        container.innerHTML = '';
+        PAIN_TAGS.forEach((tag) => {
+          const selected = formTqrState.pains.includes(tag);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `px-3 py-1.5 rounded-full text-xs font-semibold border transition ${
+            selected
+              ? tag === 'Nessuno'
+                ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300'
+                : 'bg-amber-500/20 border-amber-500 text-amber-300'
+              : 'bg-[#121916] border-emerald-900/50 text-slate-400 hover:text-slate-200'
+          }`;
+          btn.textContent = tag;
+          btn.addEventListener('click', () => {
+            if (tag === 'Nessuno') {
+              formTqrState.pains = ['Nessuno'];
+            } else {
+              formTqrState.pains = formTqrState.pains.filter((p) => p !== 'Nessuno');
+              if (formTqrState.pains.includes(tag)) {
+                formTqrState.pains = formTqrState.pains.filter((p) => p !== tag);
+                if (formTqrState.pains.length === 0) formTqrState.pains = ['Nessuno'];
+              } else {
+                formTqrState.pains.push(tag);
+              }
+            }
+            renderPainTags();
+            updatePainIntensityVisibility();
+          });
+          container.appendChild(btn);
+        });
+      }
+
+      function updatePainIntensityVisibility() {
+        const hasPain = formTqrState.pains.some((p) => p !== 'Nessuno');
+        document.getElementById('tqr-pain-intensity-wrap').classList.toggle('hidden', !hasPain);
+      }
+
+      function renderSessionTypes() {
+        const container = document.getElementById('rpe-type-group');
+        container.innerHTML = '';
+        SESSION_TYPES.forEach((s) => {
+          const active = formRpeState.type === s.id;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `py-3 px-3 rounded-xl text-sm font-bold border transition flex items-center justify-center gap-2 ${
+            active
+              ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300'
+              : 'bg-[#0d1310] border-emerald-900/50 text-slate-300 hover:border-emerald-700'
+          }`;
+          btn.innerHTML = `<span>${s.icon}</span><span>${s.label}</span>`;
+          btn.addEventListener('click', () => {
+            formRpeState.type = s.id;
+            renderSessionTypes();
+          });
+          container.appendChild(btn);
+        });
+      }
+
+      function updateLiveLoad() {
+        const rpe = Number(document.getElementById('rpe-score').value) || 0;
+        const dur = Number(document.getElementById('rpe-duration').value) || 0;
+        const total = rpe * dur;
+        document.getElementById('rpe-score-val').textContent = rpe;
+        const meta = getRpeMeta(rpe);
+        const lbl = document.getElementById('rpe-score-label');
+        lbl.textContent = meta.label;
+        lbl.className = `text-xs font-semibold mt-2 text-center ${meta.color}`;
+        document.getElementById('rpe-load-formula').textContent = `${rpe} × ${dur} min`;
+        document.getElementById('rpe-load-total').textContent = total;
+      }
+
+      function updateTqrSliderUI() {
+        const val = Number(document.getElementById('tqr-score').value) || 7;
+        document.getElementById('tqr-score-val').textContent = val;
+        const meta = getTqrMeta(val);
+        const lbl = document.getElementById('tqr-score-label');
+        lbl.textContent = meta.label;
+        lbl.className = `text-xs font-semibold mt-2 text-center ${meta.color}`;
+      }
+
+      // ==================== RENDER: HOME ====================
+      function renderHome() {
+        const today = getTodayISO();
+        const now = new Date();
+        const dayStr = now.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
+        document.getElementById('home-date-full').textContent = dayStr;
+        document.getElementById('header-date-badge').textContent = formatShortDateIT(today);
+
+        // Today TQR
+        const todayTqr = tqrEntries.find((e) => e.date === today);
+        const tqrBadge = document.getElementById('home-tqr-badge');
+        const tqrSub = document.getElementById('home-tqr-sub');
+        if (todayTqr) {
+          tqrBadge.textContent = `Fatto: ${todayTqr.score}/10`;
+          tqrBadge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+          tqrSub.textContent = `Sonno: ${todayTqr.sleepHours}h • Qualità ${todayTqr.sleepQuality}/5`;
+        } else {
+          tqrBadge.textContent = 'Da fare';
+          tqrBadge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30';
+          tqrSub.textContent = 'Tocca per inserire recupero e sonno';
+        }
+
+        // Today sRPE
+        const todayRpes = rpeEntries.filter((e) => e.date === today);
+        const rpeBadge = document.getElementById('home-rpe-badge');
+        const rpeSub = document.getElementById('home-rpe-sub');
+        if (todayRpes.length > 0) {
+          const sumLoad = todayRpes.reduce((acc, x) => acc + x.load, 0);
+          rpeBadge.textContent = `Registrata: ${sumLoad} AU`;
+          rpeBadge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/40';
+          rpeSub.textContent = `${todayRpes.length} seduta/e oggi (${todayRpes.map((s) => s.type).join(', ')})`;
+        } else {
+          rpeBadge.textContent = 'Nessuna seduta';
+          rpeBadge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700';
+          rpeSub.textContent = 'Tocca per registrare allenamento o partita';
+        }
+
+        // Late reminder banner
+        const banner = document.getElementById('home-reminder-banner');
+        const bannerText = document.getElementById('home-reminder-text');
+        const bannerCta = document.getElementById('home-reminder-cta');
+        const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        const weekday = now.getDay();
+
+        if (settings.tqrEnabled && !todayTqr && hhmm >= settings.tqrTime) {
+          banner.classList.remove('hidden');
+          bannerText.textContent = `Il TQR mattutino era previsto per le ${settings.tqrTime}.`;
+          bannerCta.onclick = () => { switchCheckinMode('tqr'); switchTab('checkin'); };
+        } else if (settings.rpeEnabled && settings.rpeDays.includes(weekday) && todayRpes.length === 0 && hhmm >= settings.rpeTime) {
+          banner.classList.remove('hidden');
+          bannerText.textContent = `Ricorda di registrare l'sRPE di oggi (promemoria alle ${settings.rpeTime}).`;
+          bannerCta.onclick = () => { switchCheckinMode('rpe'); switchTab('checkin'); };
+        } else {
+          banner.classList.add('hidden');
+        }
+
+        // Last 7 days summary
+        const start7 = addDaysISO(today, -6);
+        const rpes7 = rpeEntries.filter((e) => e.date >= start7 && e.date <= today);
+        const tqrs7 = tqrEntries.filter((e) => e.date >= start7 && e.date <= today);
+        const totalLoad7 = rpes7.reduce((sum, e) => sum + e.load, 0);
+        const avgTqr7 = tqrs7.length > 0 ? (tqrs7.reduce((sum, e) => sum + e.score, 0) / tqrs7.length).toFixed(1) : '—';
+
+        document.getElementById('home-stat-load').textContent = totalLoad7;
+        document.getElementById('home-stat-tqr').textContent = avgTqr7;
+        document.getElementById('home-stat-sessions').textContent = rpes7.length;
+
+        // Recent list
+        const recent = [
+          ...tqrEntries.map((x) => ({ ...x, kind: 'tqr' })),
+          ...rpeEntries.map((x) => ({ ...x, kind: 'rpe' })),
+        ]
+          .sort((a, b) => (b.date + b.createdAt).localeCompare(a.date + a.createdAt))
+          .slice(0, 3);
+
+        const recentContainer = document.getElementById('home-recent-list');
+        if (recent.length === 0) {
+          recentContainer.innerHTML = '<p class="text-xs text-slate-500">Nessun dato ancora registrato. Usa il tab Check-in per iniziare!</p>';
+        } else {
+          recentContainer.innerHTML = recent
+            .map((item) => {
+              if (item.kind === 'tqr') {
+                return `<div class="flex items-center justify-between py-1.5 border-b border-emerald-950/60 last:border-0">
+                  <div>
+                    <span class="text-xs font-bold text-emerald-400">TQR</span>
+                    <span class="text-xs text-slate-300 ml-2">${formatDateIT(item.date)}</span>
+                  </div>
+                  <span class="text-xs font-extrabold text-white">${item.score}/10</span>
+                </div>`;
+              }
+              return `<div class="flex items-center justify-between py-1.5 border-b border-emerald-950/60 last:border-0">
+                <div>
+                  <span class="text-xs font-bold text-sky-400">${item.type}</span>
+                  <span class="text-xs text-slate-300 ml-2">${formatDateIT(item.date)}</span>
+                </div>
+                <span class="text-xs font-extrabold text-white">${item.load} AU</span>
+              </div>`;
+            })
+            .join('');
+        }
+      }
+
+      // ==================== RENDER: STATS & CHARTS ====================
+      function renderStats() {
+        const today = getTodayISO();
+        const start7 = addDaysISO(today, -6);
+        const start28 = addDaysISO(today, -27);
+
+        const acuteLoad = rpeEntries
+          .filter((e) => e.date >= start7 && e.date <= today)
+          .reduce((s, e) => s + e.load, 0);
+
+        const load28 = rpeEntries
+          .filter((e) => e.date >= start28 && e.date <= today)
+          .reduce((s, e) => s + e.load, 0);
+
+        const chronicWeekly = Math.round(load28 / 4);
+        document.getElementById('stat-acute').textContent = acuteLoad;
+        document.getElementById('stat-chronic').textContent = chronicWeekly;
+
+        const acwrEl = document.getElementById('stat-acwr');
+        const zoneEl = document.getElementById('stat-acwr-zone');
+        if (chronicWeekly > 0) {
+          const acwr = acuteLoad / chronicWeekly;
+          acwrEl.textContent = acwr.toFixed(2);
+          if (acwr < 0.8) {
+            acwrEl.className = 'text-lg font-extrabold text-sky-400 mt-1';
+            zoneEl.textContent = 'Sotto-carico';
+          } else if (acwr <= 1.3) {
+            acwrEl.className = 'text-lg font-extrabold text-emerald-400 mt-1';
+            zoneEl.textContent = 'Zona ottimale';
+          } else if (acwr <= 1.5) {
+            acwrEl.className = 'text-lg font-extrabold text-amber-400 mt-1';
+            zoneEl.textContent = 'Attenzione';
+          } else {
+            acwrEl.className = 'text-lg font-extrabold text-rose-400 mt-1';
+            zoneEl.textContent = 'Sovraccarico';
+          }
+        } else {
+          acwrEl.textContent = '—';
+          acwrEl.className = 'text-lg font-extrabold text-slate-400 mt-1';
+          zoneEl.textContent = 'Dati insuff.';
+        }
+
+        // Build 14-day series
+        const labels = [];
+        const loadSeries = [];
+        const tqrSeries = [];
+        for (let i = -13; i <= 0; i++) {
+          const d = addDaysISO(today, i);
+          labels.push(formatShortDateIT(d));
+          const dayLoad = rpeEntries.filter((e) => e.date === d).reduce((s, e) => s + e.load, 0);
+          loadSeries.push(dayLoad);
+          const dayTqr = tqrEntries.find((e) => e.date === d);
+          tqrSeries.push(dayTqr ? dayTqr.score : null);
+        }
+
+        // Load Bar Chart
+        if (loadChartInstance) loadChartInstance.destroy();
+        const ctxLoad = document.getElementById('chart-load').getContext('2d');
+        loadChartInstance = new Chart(ctxLoad, {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [
+              {
+                label: 'Carico (AU)',
+                data: loadSeries,
+                backgroundColor: 'rgba(16, 185, 129, 0.75)',
+                borderColor: '#10b981',
+                borderWidth: 1,
+                borderRadius: 6,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+            },
+            scales: {
+              x: {
+                ticks: { color: '#94a3b8', font: { size: 10 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 7 },
+                grid: { display: false },
+              },
+              y: {
+                beginAtZero: true,
+                ticks: { color: '#94a3b8', font: { size: 10 } },
+                grid: { color: 'rgba(148, 163, 184, 0.1)' },
+              },
+            },
+          },
+        });
+
+        // TQR Line Chart
+        if (tqrChartInstance) tqrChartInstance.destroy();
+        const ctxTqr = document.getElementById('chart-tqr').getContext('2d');
+        tqrChartInstance = new Chart(ctxTqr, {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [
+              {
+                label: 'TQR (1-10)',
+                data: tqrSeries,
+                borderColor: '#34d399',
+                backgroundColor: 'rgba(52, 211, 153, 0.15)',
+                tension: 0.35,
+                fill: true,
+                spanGaps: true,
+                pointBackgroundColor: '#10b981',
+                pointRadius: 4,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+            },
+            scales: {
+              x: {
+                ticks: { color: '#94a3b8', font: { size: 10 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 7 },
+                grid: { display: false },
+              },
+              y: {
+                min: 1,
+                max: 10,
+                ticks: { stepSize: 1, color: '#94a3b8', font: { size: 10 } },
+                grid: { color: 'rgba(148, 163, 184, 0.1)' },
+              },
+            },
+          },
+        });
+
+        renderHistoryList();
+      }
+
+      function renderHistoryList() {
+        const container = document.getElementById('history-list');
+        let items = [];
+        if (historyFilter === 'all' || historyFilter === 'tqr') {
+          items.push(...tqrEntries.map((x) => ({ ...x, kind: 'tqr' })));
+        }
+        if (historyFilter === 'all' || historyFilter === 'rpe') {
+          items.push(...rpeEntries.map((x) => ({ ...x, kind: 'rpe' })));
+        }
+        items.sort((a, b) => (b.date + (b.createdAt || '')).localeCompare(a.date + (a.createdAt || '')));
+
+        if (items.length === 0) {
+          container.innerHTML = '<p class="text-xs text-slate-500 text-center py-4">Nessuna registrazione trovata per questo filtro.</p>';
+          return;
+        }
+
+        container.innerHTML = items
+          .map((item) => {
+            if (item.kind === 'tqr') {
+              const painText = item.pains && !item.pains.includes('Nessuno') ? ` • Fastidi: ${item.pains.join(', ')} (${item.painIntensity}/5)` : '';
+              return `<div class="rounded-xl bg-[#0d1310] border border-emerald-950 p-3 flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2">
+                    <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">TQR</span>
+                    <span class="text-xs font-semibold text-slate-300">${formatDateIT(item.date)}</span>
+                    <span class="text-xs font-extrabold text-white">${item.score}/10</span>
+                  </div>
+                  <p class="text-[11px] text-slate-400 mt-1">Sonno ${item.sleepHours}h (${item.sleepQuality}/5) • Fatica ${item.fatigue} • DOMS ${item.doms} • Stress ${item.stress}${painText}</p>
+                  ${item.notes ? `<p class="text-[11px] text-slate-300 italic mt-1">"${item.notes}"</p>` : ''}
+                </div>
+                <button type="button" data-del-tqr="${item.id}" class="shrink-0 text-rose-400 hover:text-rose-300 p-1.5 rounded-lg bg-rose-500/10" title="Elimina">
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 7h12M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2m-7 0v12a1 1 0 001 1h6a1 1 0 001-1V7" /></svg>
+                </button>
+              </div>`;
+            }
+            return `<div class="rounded-xl bg-[#0d1310] border border-emerald-950 p-3 flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-sky-500/20 text-sky-300">${item.type}</span>
+                  <span class="text-xs font-semibold text-slate-300">${formatDateIT(item.date)}</span>
+                  <span class="text-xs font-extrabold text-emerald-400">${item.load} AU</span>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-1">RPE ${item.rpe}/10 × ${item.duration} min</p>
+                ${item.notes ? `<p class="text-[11px] text-slate-300 italic mt-1">"${item.notes}"</p>` : ''}
+              </div>
+              <button type="button" data-del-rpe="${item.id}" class="shrink-0 text-rose-400 hover:text-rose-300 p-1.5 rounded-lg bg-rose-500/10" title="Elimina">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 7h12M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2m-7 0v12a1 1 0 001 1h6a1 1 0 001-1V7" /></svg>
+              </button>
+            </div>`;
+          })
+          .join('');
+
+        container.querySelectorAll('[data-del-tqr]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const ok = await showConfirm('Elimina TQR', 'Vuoi eliminare questa registrazione TQR?');
+            if (!ok) return;
+            tqrEntries = tqrEntries.filter((x) => x.id !== btn.dataset.delTqr);
+            saveStorage();
+            renderStats();
+            showToast('Registrazione TQR eliminata.', 'info');
+          });
+        });
+        container.querySelectorAll('[data-del-rpe]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const ok = await showConfirm('Elimina sRPE', 'Vuoi eliminare questa seduta sRPE?');
+            if (!ok) return;
+            rpeEntries = rpeEntries.filter((x) => x.id !== btn.dataset.delRpe);
+            saveStorage();
+            renderStats();
+            showToast('Seduta sRPE eliminata.', 'info');
+          });
+        });
+      }
+
+      // ==================== RENDER: SETTINGS ====================
+      function renderSettings() {
+        document.getElementById('rem-tqr-enabled').checked = settings.tqrEnabled;
+        document.getElementById('rem-tqr-time').value = settings.tqrTime;
+        document.getElementById('rem-rpe-enabled').checked = settings.rpeEnabled;
+        document.getElementById('rem-rpe-time').value = settings.rpeTime;
+        document.getElementById('ntfy-topic').value = settings.ntfyTopic || '';
+
+        const daysWrap = document.getElementById('rem-rpe-days');
+        daysWrap.innerHTML = '';
+        DAYS_ORDER.forEach((dIdx) => {
+          const active = settings.rpeDays.includes(dIdx);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `py-2 rounded-xl text-[11px] font-bold border transition ${
+            active
+              ? 'bg-emerald-500 text-slate-950 border-emerald-400'
+              : 'bg-[#0d1310] border-emerald-900/50 text-slate-400'
+          }`;
+          btn.textContent = DAYS_SHORT[dIdx];
+          btn.addEventListener('click', () => {
+            if (settings.rpeDays.includes(dIdx)) {
+              settings.rpeDays = settings.rpeDays.filter((x) => x !== dIdx);
+            } else {
+              settings.rpeDays.push(dIdx);
+            }
+            saveStorage();
+            renderSettings();
+          });
+          daysWrap.appendChild(btn);
+        });
+      }
+
+      // ==================== EXPORT HELPERS ====================
+      function downloadFile(filename, content, mime = 'text/plain;charset=utf-8') {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      function generateICS() {
+        const now = new Date();
+        const pad = (n) => String(n).padStart(2, '0');
+        const dtStamp = `${now.getUTCFullYear()}${pad(now.getUTCMonth() + 1)}${pad(now.getUTCDate())}T${pad(now.getUTCHours())}${pad(now.getUTCMinutes())}00Z`;
+        const dateStart = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;
+
+        const [tqrH, tqrM] = (settings.tqrTime || '08:30').split(':');
+        const [rpeH, rpeM] = (settings.rpeTime || '20:00').split(':');
+
+        const icsDayMap = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+        const byDay = settings.rpeDays.length > 0 ? settings.rpeDays.map((d) => icsDayMap[d]).join(',') : 'TU,TH,SA';
+
+        const lines = [
+          'BEGIN:VCALENDAR',
+          'VERSION:2.0',
+          'PRODID:-//PitchTrack//TQR sRPE//IT',
+          'CALSCALE:GREGORIAN',
+        ];
+
+        if (settings.tqrEnabled) {
+          lines.push(
+            'BEGIN:VEVENT',
+            `UID:pitchtrack-tqr-${Date.now()}@local`,
+            `DTSTAMP:${dtStamp}`,
+            `DTSTART:${dateStart}T${tqrH}${tqrM}00`,
+            'DURATION:PT10M',
+            'RRULE:FREQ=DAILY',
+            'SUMMARY:Check-in TQR Mattutino',
+            'DESCRIPTION:Compila il recupero mattutino su PitchTrack.',
+            'END:VEVENT'
+          );
+        }
+
+        if (settings.rpeEnabled) {
+          lines.push(
+            'BEGIN:VEVENT',
+            `UID:pitchtrack-rpe-${Date.now()}@local`,
+            `DTSTAMP:${dtStamp}`,
+            `DTSTART:${dateStart}T${rpeH}${rpeM}00`,
+            'DURATION:PT10M',
+            `RRULE:FREQ=WEEKLY;BYDAY=${byDay}`,
+            'SUMMARY:Check-in sRPE Post-Seduta',
+            'DESCRIPTION:Registra durata e sforzo (RPE) su PitchTrack.',
+            'END:VEVENT'
+          );
+        }
+
+        lines.push('END:VCALENDAR');
+        downloadFile('pitchtrack-promemoria.ics', lines.join('\r\n'), 'text/calendar;charset=utf-8');
+        showToast('File .ics scaricato! Importalo nel calendario del telefono.', 'success');
+      }
+
+      // ==================== DEMO DATA ====================
+      function loadDemoData() {
+        const today = getTodayISO();
+        const demoTqr = [];
+        const demoRpe = [];
+        for (let i = -20; i <= 0; i++) {
+          const d = addDaysISO(today, i);
+          const weekday = new Date(d + 'T12:00:00').getDay();
+          const score = Math.max(4, Math.min(10, 7 + Math.round(Math.sin(i * 0.7) * 2)));
+          demoTqr.push({
+            id: uid(),
+            date: d,
+            score,
+            sleepQuality: score >= 7 ? 4 : 3,
+            sleepHours: score >= 7 ? 8 : 6.5,
+            fatigue: score >= 7 ? 2 : 3,
+            doms: weekday === 1 ? 4 : 2,
+            stress: 2,
+            pains: weekday === 1 ? ['Polpaccio'] : ['Nessuno'],
+            painIntensity: weekday === 1 ? 2 : 0,
+            notes: weekday === 1 ? 'Gambe un po’ pesanti dopo la partita' : '',
+            createdAt: '08:30',
+          });
+
+          if ([2, 4, 5].includes(weekday)) {
+            const dur = weekday === 5 ? 75 : 90;
+            const rpe = weekday === 2 ? 7 : weekday === 4 ? 6 : 5;
+            demoRpe.push({
+              id: uid(),
+              date: d,
+              type: 'Allenamento',
+              duration: dur,
+              rpe,
+              load: dur * rpe,
+              notes: '',
+              createdAt: '20:30',
+            });
+          } else if (weekday === 0) {
+            demoRpe.push({
+              id: uid(),
+              date: d,
+              type: 'Partita',
+              duration: 90,
+              rpe: 9,
+              load: 810,
+              notes: 'Partita combattuta, ottimi ritmi',
+              createdAt: '17:30',
+            });
+          }
+        }
+        tqrEntries = demoTqr;
+        rpeEntries = demoRpe;
+        saveStorage();
+        renderHome();
+        renderStats();
+        showToast('Dati demo caricati! Dai un’occhiata alla scheda Statistiche.', 'success');
+      }
+
+      // ==================== INIT & EVENT BINDINGS ====================
+      function init() {
+        loadStorage();
+
+        // Set default dates
+        const today = getTodayISO();
+        document.getElementById('tqr-date').value = today;
+        document.getElementById('rpe-date').value = today;
+
+        // Bottom Nav
+        document.querySelectorAll('.nav-btn').forEach((btn) => {
+          btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+
+        // Home quick navigation
+        document.getElementById('card-goto-tqr').addEventListener('click', () => {
+          switchCheckinMode('tqr');
+          switchTab('checkin');
+        });
+        document.getElementById('card-goto-rpe').addEventListener('click', () => {
+          switchCheckinMode('rpe');
+          switchTab('checkin');
+        });
+        document.getElementById('home-goto-stats').addEventListener('click', () => switchTab('stats'));
+
+        // Check-in switcher
+        document.getElementById('switch-tqr').addEventListener('click', () => switchCheckinMode('tqr'));
+        document.getElementById('switch-rpe').addEventListener('click', () => switchCheckinMode('rpe'));
+
+        // Build TQR UI controls
+        buildRatingButtons('tqr-sleep-quality-group', formTqrState.sleepQuality, (v) => (formTqrState.sleepQuality = v));
+        buildRatingButtons('tqr-fatigue-group', formTqrState.fatigue, (v) => {
+          formTqrState.fatigue = v;
+          document.getElementById('lbl-fatigue').textContent = `${v}/5`;
+        }, 'bg-amber-500 text-slate-950 border-amber-400');
+        buildRatingButtons('tqr-doms-group', formTqrState.doms, (v) => {
+          formTqrState.doms = v;
+          document.getElementById('lbl-doms').textContent = `${v}/5`;
+        }, 'bg-amber-500 text-slate-950 border-amber-400');
+        buildRatingButtons('tqr-stress-group', formTqrState.stress, (v) => {
+          formTqrState.stress = v;
+          document.getElementById('lbl-stress').textContent = `${v}/5`;
+        }, 'bg-sky-500 text-slate-950 border-sky-400');
+        renderPainTags();
+        updatePainIntensityVisibility();
+        updateTqrSliderUI();
+
+        document.getElementById('tqr-score').addEventListener('input', updateTqrSliderUI);
+        document.getElementById('tqr-pain-intensity').addEventListener('input', (e) => {
+          document.getElementById('tqr-pain-intensity-val').textContent = `${e.target.value}/5`;
+        });
+
+        // Submit TQR
+        document.getElementById('form-tqr').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const date = document.getElementById('tqr-date').value || getTodayISO();
+          const score = Number(document.getElementById('tqr-score').value);
+          const sleepHours = Number(document.getElementById('tqr-sleep-hours').value) || 0;
+          const painIntensity = formTqrState.pains.includes('Nessuno')
+            ? 0
+            : Number(document.getElementById('tqr-pain-intensity').value);
+          const notes = document.getElementById('tqr-notes').value.trim();
+
+          // Replace same-day TQR to keep 1 per morning
+          tqrEntries = tqrEntries.filter((x) => x.date !== date);
+          tqrEntries.push({
+            id: uid(),
+            date,
+            score,
+            sleepQuality: formTqrState.sleepQuality,
+            sleepHours,
+            fatigue: formTqrState.fatigue,
+            doms: formTqrState.doms,
+            stress: formTqrState.stress,
+            pains: [...formTqrState.pains],
+            painIntensity,
+            notes,
+            createdAt: new Date().toTimeString().slice(0, 5),
+          });
+          saveStorage();
+          document.getElementById('tqr-notes').value = '';
+          showToast(`TQR del ${formatDateIT(date)} salvato (${score}/10)!`, 'success');
+          switchTab('home');
+        });
+
+        // Build RPE UI controls
+        renderSessionTypes();
+        updateLiveLoad();
+        document.getElementById('rpe-score').addEventListener('input', updateLiveLoad);
+        document.getElementById('rpe-duration').addEventListener('input', updateLiveLoad);
+        document.getElementById('dur-minus').addEventListener('click', () => {
+          const el = document.getElementById('rpe-duration');
+          el.value = Math.max(5, (Number(el.value) || 0) - 15);
+          updateLiveLoad();
+        });
+        document.getElementById('dur-plus').addEventListener('click', () => {
+          const el = document.getElementById('rpe-duration');
+          el.value = Math.min(240, (Number(el.value) || 0) + 15);
+          updateLiveLoad();
+        });
+        document.querySelectorAll('.dur-preset').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            document.getElementById('rpe-duration').value = btn.dataset.dur;
+            document.querySelectorAll('.dur-preset').forEach((b) => {
+              b.className = 'dur-preset flex-1 py-1.5 rounded-lg bg-[#121916] border border-emerald-900/50 text-xs font-semibold text-slate-300 hover:border-emerald-500 hover:text-white transition';
+            });
+            btn.className = 'dur-preset flex-1 py-1.5 rounded-lg bg-[#121916] border border-emerald-500 text-xs font-semibold text-emerald-400 transition';
+            updateLiveLoad();
+          });
+        });
+
+        // Submit RPE
+        document.getElementById('form-rpe').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const date = document.getElementById('rpe-date').value || getTodayISO();
+          const duration = Number(document.getElementById('rpe-duration').value) || 0;
+          const rpe = Number(document.getElementById('rpe-score').value) || 0;
+          const load = duration * rpe;
+          const notes = document.getElementById('rpe-notes').value.trim();
+
+          rpeEntries.push({
+            id: uid(),
+            date,
+            type: formRpeState.type,
+            duration,
+            rpe,
+            load,
+            notes,
+            createdAt: new Date().toTimeString().slice(0, 5),
+          });
+          saveStorage();
+          document.getElementById('rpe-notes').value = '';
+          showToast(`${formRpeState.type} salvata: ${load} AU!`, 'success');
+          switchTab('home');
+        });
+
+        // History filters
+        document.querySelectorAll('.hist-filter').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            historyFilter = btn.dataset.filter;
+            document.querySelectorAll('.hist-filter').forEach((b) => {
+              const active = b.dataset.filter === historyFilter;
+              b.className = active
+                ? 'hist-filter px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-500 text-slate-950'
+                : 'hist-filter px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300';
+            });
+            renderHistoryList();
+          });
+        });
+
+        // Settings bindings
+        document.getElementById('rem-tqr-enabled').addEventListener('change', (e) => {
+          settings.tqrEnabled = e.target.checked;
+          saveStorage();
+        });
+        document.getElementById('rem-tqr-time').addEventListener('change', (e) => {
+          settings.tqrTime = e.target.value;
+          saveStorage();
+        });
+        document.getElementById('rem-rpe-enabled').addEventListener('change', (e) => {
+          settings.rpeEnabled = e.target.checked;
+          saveStorage();
+        });
+        document.getElementById('rem-rpe-time').addEventListener('change', (e) => {
+          settings.rpeTime = e.target.value;
+          saveStorage();
+        });
+        document.getElementById('ntfy-topic').addEventListener('input', (e) => {
+          settings.ntfyTopic = e.target.value.trim();
+          saveStorage();
+        });
+
+        // Test Silent Notification
+        document.getElementById('btn-test-notif').addEventListener('click', async () => {
+          if (!('Notification' in window)) {
+            showToast('Notifica silenziosa simulata (Notification API non supportata qui).', 'info');
+            return;
+          }
+          try {
+            let perm = Notification.permission;
+            if (perm === 'default') perm = await Notification.requestPermission();
+            if (perm === 'granted') {
+              new Notification('PitchTrack • Promemoria', {
+                body: 'Esempio di notifica testuale silenziosa per TQR / sRPE.',
+                silent: true,
+              });
+              showToast('Notifica silenziosa inviata!', 'success');
+            } else {
+              showToast('Permesso notifiche negato: useremo i banner in-app.', 'warning');
+            }
+          } catch (err) {
+            showToast('Notifica silenziosa bloccata dal contesto iframe: funzionerà come app standalone.', 'info');
+          }
+        });
+
+        // Export .ics
+        document.getElementById('btn-export-ics').addEventListener('click', generateICS);
+
+        // Backup JSON
+        document.getElementById('btn-export-json').addEventListener('click', () => {
+          const payload = JSON.stringify({ tqrEntries, rpeEntries, settings }, null, 2);
+          downloadFile(`pitchtrack-backup-${getTodayISO()}.json`, payload, 'application/json');
+          showToast('Backup JSON esportato!', 'success');
+        });
+
+        document.getElementById('input-import-json').addEventListener('change', (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const data = JSON.parse(String(reader.result));
+              if (Array.isArray(data.tqrEntries)) tqrEntries = data.tqrEntries;
+              if (Array.isArray(data.rpeEntries)) rpeEntries = data.rpeEntries;
+              if (data.settings && typeof data.settings === 'object') {
+                settings = { ...DEFAULT_SETTINGS, ...data.settings };
+              }
+              saveStorage();
+              renderHome();
+              renderSettings();
+              showToast('Backup JSON importato con successo!', 'success');
+            } catch (err) {
+              showToast('File JSON non valido.', 'error');
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+
+        // Export CSV
+        document.getElementById('btn-export-csv').addEventListener('click', () => {
+          const rows = ['Tipo,Data,Valore_TQR,Sonno_Ore,Sonno_Qualita,Fatica,DOMS,Stress,Seduta,Durata_Min,RPE,Carico_AU,Note'];
+          tqrEntries.forEach((t) => {
+            const note = (t.notes || '').replace(/"/g, '""');
+            rows.push(`TQR,${t.date},${t.score},${t.sleepHours},${t.sleepQuality},${t.fatigue},${t.doms},${t.stress},,,,,\"${note}\"`);
+          });
+          rpeEntries.forEach((r) => {
+            const note = (r.notes || '').replace(/"/g, '""');
+            rows.push(`sRPE,${r.date},,,,,,,${r.type},${r.duration},${r.rpe},${r.load},\"${note}\"`);
+          });
+          downloadFile(`pitchtrack-dati-${getTodayISO()}.csv`, rows.join('\n'), 'text/csv;charset=utf-8');
+          showToast('CSV esportato!', 'success');
+        });
+
+        // Demo Data
+        document.getElementById('btn-load-demo').addEventListener('click', async () => {
+          const ok = await showConfirm('Carica dati demo', 'Vuoi caricare 21 giorni di dati di esempio? Verranno sostituiti i dati attuali.');
+          if (!ok) return;
+          loadDemoData();
+        });
+
+        // Reset Data
+        document.getElementById('btn-reset-data').addEventListener('click', async () => {
+          const ok = await showConfirm('Reset dati', 'Questa azione cancellerà tutti i tuoi dati TQR e sRPE salvati sul dispositivo.');
+          if (!ok) return;
+          tqrEntries = [];
+          rpeEntries = [];
+          saveStorage();
+          renderHome();
+          showToast('Tutti i dati sono stati azzerati.', 'info');
+        });
+
+        renderHome();
+      }
+
+      document.addEventListener('DOMContentLoaded', init);
+    })();
+  </script>
+</body>
+</html>
